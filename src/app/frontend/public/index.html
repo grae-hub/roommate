@@ -41,9 +41,13 @@
             <div>
                 <div id="avatar" class="avatar" aria-hidden="true"></div>
                 <h1 id="welcome">welcome</h1>
-                <p class="sub">good to have you home.</p>
             </div>
             <section class="houses" aria-labelledby="houses-title" aria-live="polite">
+                <!-- only shown when the user has been invited to houses -->
+                <div id="invites" class="invites" hidden>
+                    <h2 id="invites-title">invites <span id="invites-count" class="count"></span></h2>
+                    <ul id="invites-list" class="tiles" aria-labelledby="invites-title"></ul>
+                </div>
                 <div id="houses-head" class="houses-head">
                     <h2 id="houses-title">your houses</h2>
                     <a id="add-house-link" class="add-link" href="#/new-house" hidden>
@@ -71,17 +75,62 @@
             </form>
         </section>
 
-        <section id="house-view" class="view view-welcome" hidden>
-            <h1 id="house-title"></h1>
-            <section class="houses">
-                <p id="house-message" class="sub" hidden></p>
-                <h2>admins</h2>
-                <ul id="house-admins" class="tiles"></ul>
-                <h2 class="spaced">users</h2>
-                <ul id="house-users" class="tiles"></ul>
-            </section>
+        <section id="house-view" class="view view-house" hidden>
+            <div class="house-head">
+                <a class="back-link" href="#/" aria-label="back to your houses">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                </a>
+                <h1 id="house-title"></h1>
+                <span id="house-badge" class="badge" hidden>admin</span>
+            </div>
+            <p id="house-message" class="sub" role="alert" hidden></p>
+            <div class="house-body">
+                <!-- the house's own content (chores, bills...) will go here -->
+                <div class="house-main"></div>
+                <section id="members" class="house-members" aria-labelledby="members-title" hidden>
+                    <div class="members-bar">
+                        <h2 id="members-title">members</h2>
+                        <!-- phones only: the pill opens the list; on desktop the list is always open -->
+                        <button id="members-toggle" class="members-pill" type="button"
+                                aria-expanded="false" aria-controls="members-panel">
+                            <span id="members-stack" class="stack" aria-hidden="true"></span>
+                            <span id="members-count"></span>
+                        </button>
+                        <a id="add-member-link" class="add-link" href="#" role="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            add member
+                        </a>
+                    </div>
+                    <!-- live lookup: matching usernames appear as you type, each with an invite button -->
+                    <form id="member-form" class="member-form" novalidate hidden>
+                        <div class="lookup-field">
+                            <label for="member-name" class="sr-only">search usernames</label>
+                            <input id="member-name" type="text" autocomplete="off" autocapitalize="none"
+                                   spellcheck="false" maxlength="150" placeholder="search usernames">
+                        </div>
+                        <ul id="member-results" class="lookup-results" aria-label="matching users" hidden></ul>
+                        <p id="member-note" class="lookup-note" aria-live="polite" hidden></p>
+                        <p id="member-error" class="error" role="alert"></p>
+                    </form>
+                    <div id="members-panel" class="tile members-panel">
+                        <ul id="members-list" class="members"></ul>
+                    </div>
+                </section>
+            </div>
         </section>
     </main>
+
+    <!-- in-app "are you sure?" popup, opened by confirmDialog() in user-login.js -->
+    <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <form method="dialog">
+            <h2 id="confirm-title"></h2>
+            <p id="confirm-message" class="sub"></p>
+            <div class="confirm-actions">
+                <button id="confirm-cancel" class="confirm-cancel" type="submit" value="cancel">cancel</button>
+                <button id="confirm-ok" class="confirm-ok" type="submit" value="ok"></button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="js/user-login.js"></script>
     <script src="js/local-auth.js"></script>

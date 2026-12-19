@@ -6,6 +6,9 @@
     --line: #d9d3ea;
     --tint: #ebe5fa;
     --error: #b3261e;
+    --error-tint: #fbeceb;
+    --success: #1d6b40;
+    --success-tint: #e3f1e7;
     --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -213,18 +216,96 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .add-house svg { width: 18px; height: 18px; flex: none; }
 .add-house:hover { color: var(--accent); border-color: var(--accent); }
 
-.houses h2.spaced { margin-top: 28px; }
+/* house page: reads top-down, unlike the bottom-anchored screens */
+.view-house { justify-content: flex-start; }
 
-#house-title { margin-bottom: 0; }
+.house-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
-.tile-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
+.back-link {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 40px;
+    margin-left: -8px;
+    color: var(--accent);
+    border-radius: 10px;
+}
+.back-link svg { width: 26px; height: 26px; }
+.back-link:hover { background: var(--tint); }
+.back-link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#house-title {
+    margin: 0;
+    min-width: 0;
+    font-size: 1.9rem;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+}
+#house-message { margin-top: 12px; }
+
+.house-members { margin-top: 14px; }
+.house-members[hidden] { display: none; }
+
+.members-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* the heading labels the section for screen readers; it's only shown on desktop */
+.members-bar h2 {
+    display: none;
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
-.tile .badge {
+.members-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: auto;
+    padding: 4px 14px 4px 4px;
+    font-size: 0.85rem;
+    color: var(--ink);
+    white-space: nowrap;
+    background: #fff;
+    border: 1.5px solid var(--line);
+}
+.members-pill:hover { opacity: 1; border-color: var(--accent); }
+.members-pill[aria-expanded="true"] { color: var(--accent); background: var(--tint); border-color: transparent; }
+.members-pill[aria-expanded="true"] .avatar { box-shadow: 0 0 0 2px var(--tint); }
+
+.stack { display: flex; }
+.stack .avatar { width: 26px; height: 26px; margin: 0; font-size: 0.68rem; box-shadow: 0 0 0 2px #fff; }
+.stack .avatar + .avatar { margin-left: -6px; }
+.stack .avatar.more { color: var(--muted); background: var(--tint); font-size: 0.62rem; }
+
+
+.members-panel { display: none; margin-top: 12px; padding: 0; gap: 0; }
+.house-members.open .members-panel { display: block; }
+
+/* a few shades of the accent so stacked avatars stay distinct */
+.avatar.c1 { background: var(--ink); }
+.avatar.c2 { background: #a58ce8; }
+.avatar.c3 { background: #4b3a8c; }
+
+.members { margin: 0; padding: 0; list-style: none; }
+.members[hidden] { display: none; }
+.members li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: 12px 18px;
+}
+.members li + li { border-top: 1px solid #eeebf5; }
+.members .avatar { width: 38px; height: 38px; margin: 0; font-size: 0.95rem; }
+.members .who { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.members .who strong { font-weight: 700; letter-spacing: -0.01em; }
+.members .you { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+
+.badge {
     flex: none;
     padding: 6px 10px;
     font-size: 0.7rem;
@@ -236,13 +317,160 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     background: var(--tint);
     border-radius: 999px;
 }
+.badge.plain { color: var(--muted); background: #f1eff6; }
+
+/* the "⋯" button admins get on other members' rows; the empty one keeps badges lined up */
+.member-actions,
+.member-spacer { flex: none; width: 34px; height: 34px; }
+.member-actions {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border-radius: 50%;
+}
+.member-actions:hover,
+.member-actions[aria-expanded="true"] { opacity: 1; color: var(--accent); background: var(--tint); }
+.member-actions svg { width: 18px; height: 18px; }
+
+.member-menu {
+    position: absolute;
+    top: calc(100% - 10px);
+    right: 14px;
+    z-index: 2;
+    min-width: 200px;
+    padding: 6px;
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(30, 26, 46, 0.14);
+}
+.member-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    text-align: left;
+    white-space: nowrap;
+    color: var(--ink);
+    background: none;
+    border-radius: 10px;
+}
+.member-menu button:hover,
+.member-menu button:focus-visible { outline: none; opacity: 1; color: var(--accent); background: var(--tint); }
+.member-menu button.danger { color: var(--error); }
+.member-menu button.danger:hover,
+.member-menu button.danger:focus-visible { color: var(--error); background: #fbeceb; }
+.member-menu svg { width: 16px; height: 16px; flex: none; }
+
+.tile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
 
 .tile a { color: inherit; text-decoration: none; }
 .tile a:hover strong { color: var(--accent); }
 .tile strong { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
-.tile span { color: var(--muted); font-size: 0.9rem; }
+.tile > span { color: var(--muted); font-size: 0.9rem; }
 
 /* desktop: headline on the left, form on the right */
+/* invites section on the homepage: only shown when there are invites */
+.invites { margin-bottom: 28px; }
+.invites[hidden] { display: none; }
+.invites h2 { display: flex; align-items: center; gap: 8px; }
+.invites .count {
+    display: grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    color: #fff;
+    background: var(--success);
+    border-radius: 999px;
+}
+
+/* invite tiles: same height as house tiles, so the buttons overhang the padding a little */
+.invite-actions { display: flex; flex: none; align-items: center; gap: 6px; }
+.invite-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    height: 36px;
+    margin: -7px 0;
+    font-size: 0.9rem;
+    border-radius: 999px;
+}
+.invite-actions button:hover { opacity: 1; }
+.invite-actions svg { width: 17px; height: 17px; flex: none; }
+.invite-accept { gap: 6px; padding: 0 16px 0 12px; color: var(--success); background: var(--success-tint); }
+.invite-accept:hover { background: #d2e9d9; }
+.invite-actions .invite-decline { width: 36px; padding: 0; color: var(--error); background: var(--error-tint); }
+.invite-actions .invite-decline:hover { color: #fff; background: var(--error); }
+
+/* invited users in an admin's member list */
+.members li.pending .avatar { opacity: 0.45; }
+.members li.pending .who strong { color: var(--muted); }
+
+/* the in-app "are you sure?" popup */
+.confirm-dialog {
+    width: min(380px, calc(100% - 48px));
+    padding: 0;
+    color: var(--ink);
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 12px 30px rgba(30, 26, 46, 0.14);
+}
+.confirm-dialog::backdrop { background: rgba(30, 26, 46, 0.4); }
+.confirm-dialog form { padding: 24px; }
+.confirm-dialog h2 { margin: 0 0 8px; font-size: 1.9rem; line-height: 1.05; letter-spacing: -0.04em; }
+.confirm-dialog .sub { margin: 0; }
+.confirm-actions { display: flex; gap: 10px; margin-top: 24px; }
+.confirm-actions button { flex: 1; padding: 14px 16px; }
+.confirm-cancel { color: var(--ink); background: #f1eff6; }
+.confirm-ok { background: var(--error); }
+
+/* invite lookup on the house page: the field and its results share one grey box,
+   so they read as a single search tool, apart from the white member list below */
+.member-form { margin-top: 14px; padding: 6px; background: #f1eff6; border-radius: 18px; }
+.member-form[hidden] { display: none; }
+.lookup-field {
+    display: flex;
+    align-items: center;
+    height: 46px;
+    padding: 0 16px;
+    background: #fff;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+}
+.lookup-field:focus-within { border-color: var(--accent); }
+.member-form .lookup-field input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    font-size: 1rem;
+    border: 0;
+}
+.lookup-results { margin: 6px 0 0; padding: 0; list-style: none; }
+.lookup-results[hidden] { display: none; }
+.lookup-result { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 8px 10px; }
+.lookup-result .avatar { width: 34px; height: 34px; margin: 0; font-size: 0.85rem; }
+.lookup-result strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lookup-invite { width: auto; padding: 8px 16px; font-size: 0.9rem; color: var(--accent); background: var(--tint); }
+.lookup-invite:hover { opacity: 1; color: #fff; background: var(--accent); }
+.lookup-result .badge.plain { background: #fff; }
+.lookup-note { margin: 10px 10px 6px; font-size: 0.9rem; color: var(--muted); }
+.lookup-note[hidden] { display: none; }
+.member-form .error { min-height: 0; margin: 10px 10px 6px; }
+.member-form .error:empty { display: none; }
+
 @media (min-width: 800px) {
     .screen { padding: 40px 64px 56px; }
     .brand { font-size: 1.3rem; }
@@ -277,4 +505,19 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
     .houses { margin-top: 0; padding-bottom: 8px; }
     .houses .sub { margin-top: 0; font-size: 1rem; }
     input { font-size: 1.4rem; }
+
+    /* house page: content on the left, members always open on the right */
+    #house-title { font-size: 2.6rem; }
+    .back-link { width: 36px; height: 48px; }
+    .back-link svg { width: 30px; height: 30px; }
+    .house-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 360px;
+        gap: 40px;
+        margin-top: 36px;
+    }
+    .house-members { margin-top: 0; }
+    .members-bar h2 { display: block; }
+    .members-pill { display: none; }
+    .members-panel { display: block; margin-top: 14px; }
 }
