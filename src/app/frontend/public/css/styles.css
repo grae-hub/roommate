@@ -364,6 +364,13 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .member-menu button.danger:hover,
 .member-menu button.danger:focus-visible { color: var(--error); background: #fbeceb; }
 .member-menu svg { width: 16px; height: 16px; flex: none; }
+.member-menu button:disabled,
+.member-menu button:disabled:hover { opacity: 0.6; color: var(--muted); background: none; }
+.menu-note { margin: 0; padding: 2px 12px 8px; font-size: 0.85rem; line-height: 1.4; color: var(--muted); }
+
+/* house-wide "⋯" beside the house name, pushed to the right edge */
+.house-actions-wrap { position: relative; flex: none; margin-left: auto; }
+.member-menu.house-menu { top: calc(100% + 6px); right: 0; width: 240px; }
 
 .tile-head {
     display: flex;

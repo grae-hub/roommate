@@ -51,6 +51,7 @@ const houseSubmit = document.getElementById('house-submit');
 const houseTitle = document.getElementById('house-title');
 const houseBadge = document.getElementById('house-badge');
 const houseMessage = document.getElementById('house-message');
+const houseActions = document.getElementById('house-actions');
 const membersSection = document.getElementById('members');
 const membersTitle = document.getElementById('members-title');
 const membersCount = document.getElementById('members-count');
@@ -266,6 +267,7 @@ const DOTS_ICON = '<g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle 
 const SHIELD_ICON = '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>';
 const TICK_ICON = '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/>';
 const CROSS_ICON = '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>';
+const DOOR_ICON = '<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M9 16l-4-4 4-4M5 12h11"/>';
 const BIN_ICON = '<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>';
 
 function closeMenu() {
@@ -350,6 +352,69 @@ function toggleMenu(button, member) {
     adminItem.focus();
 }
 
+// the "⋯" menu beside the house name; the last admin can't leave, so their item is disabled with the reason
+function toggleHouseMenu() {
+    const wasOpen = openMenu && openMenu.button === houseActions;
+    closeMenu();
+    if (wasOpen) return;
+
+    const me = currentUser.user_email;
+    const lastAdmin = currentHouse.admins.length === 1 && currentHouse.admins[0] === me;
+    const menu = document.createElement('div');
+    menu.className = 'member-menu house-menu';
+    menu.setAttribute('role', 'menu');
+
+    const leaveItem = document.createElement('button');
+    leaveItem.type = 'button';
+    leaveItem.setAttribute('role', 'menuitem');
+    leaveItem.append(icon(DOOR_ICON), 'leave house');
+    menu.append(leaveItem);
+
+    if (lastAdmin) {
+        leaveItem.disabled = true;
+        const note = document.createElement('p');
+        note.className = 'menu-note';
+        note.id = 'leave-note';
+        note.textContent = "you're the only admin. make someone else admin first.";
+        leaveItem.setAttribute('aria-describedby', note.id);
+        menu.append(note);
+    } else {
+        leaveItem.className = 'danger';
+        leaveItem.onclick = async () => {
+            closeMenu();
+            const sure = await confirmDialog(
+                'leave house?',
+                `you'll lose access to ${currentHouse.name}. an admin can invite you again later.`,
+                'leave',
+            );
+            if (sure) leaveHouse();
+        };
+    }
+
+    houseActions.after(menu);
+    houseActions.setAttribute('aria-expanded', 'true');
+    openMenu = { button: houseActions, menu };
+    if (!lastAdmin) leaveItem.focus();
+}
+
+// removes you from the house, then goes home; the server also refuses if you're the last admin
+function leaveHouse() {
+    houseMessage.hidden = true;
+    const email = encodeURIComponent(currentUser.user_email);
+    fetch(`/api/houses/${currentHouse.id}/users/${email}`, { method: 'DELETE' })
+        .then((res) => res.json().catch(() => ({})).then((body) => ({ ok: res.ok, body })))
+        .then(({ ok, body }) => {
+            if (!ok) {
+                showHouseError(body.error || 'something went wrong, try again');
+                return;
+            }
+            location.hash = '#/';
+        })
+        .catch(() => showHouseError('something went wrong, try again'));
+}
+
+houseActions.onclick = toggleHouseMenu;
+
 document.addEventListener('click', (event) => {
     if (openMenu && !openMenu.menu.contains(event.target) && !openMenu.button.contains(event.target)) {
         closeMenu();
@@ -422,6 +487,9 @@ function renderMembers() {
     const viewerIsAdmin = currentHouse.admins.includes(currentUser.user_email);
 
     houseBadge.hidden = !viewerIsAdmin;
+    // only admins invite; this just hides the ui, the server doesn't check yet (issue: server-side checks)
+    addMemberLink.hidden = !viewerIsAdmin;
+    if (!viewerIsAdmin) memberForm.hidden = true;
     membersTitle.textContent = `members (${members.length})`;
     membersCount.textContent = members.length === 1 ? '1 member' : `${members.length} members`;
 
