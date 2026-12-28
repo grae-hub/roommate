@@ -77,6 +77,13 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DB_IAM_AUTH = os.environ.get('DB_IAM_AUTH', 'false').lower() == 'true'
 
+# lets `manage.py seed_local` add made-up users and houses; on for local and dev, never prod
+SEED_TEST_DATA = os.environ.get('SEED_TEST_DATA', 'false').lower() == 'true'
+
+# local and dev: how many seeded houses a user with no houses is dropped into when they open
+# the app (see auto_join_houses). only seeded houses are used, so it does nothing without them
+AUTO_JOIN_HOUSES = int(os.environ.get('AUTO_JOIN_HOUSES', '0'))
+
 DATABASES = {
     'default': {
         'ENGINE': 'config.db_backends.iam_postgres' if DB_IAM_AUTH else 'django.db.backends.postgresql',

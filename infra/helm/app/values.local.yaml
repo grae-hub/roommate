@@ -2,6 +2,7 @@ env: "local"
 
 frontend:
   name: roommate-frontend
+  localAuthConfig: true
   deployment:
     strategy: Recreate
     replicas: 2
@@ -59,6 +60,8 @@ backend:
     dbPassword: roommate
     dbIamAuth: "false"
     awsRegion: ""
+    # anyone with no houses is added to this many seeded houses when they open the app
+    autoJoinHouses: "10"
   migrate:
     enabled: false
   deployment:
