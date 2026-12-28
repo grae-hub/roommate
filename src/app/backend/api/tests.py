@@ -191,6 +191,16 @@ class AutoJoinTests(TestCase):
         for house in me.administered_houses.all():
             self.assertGreater(house.house_admins.count(), 1)
 
+    @override_settings(AUTO_JOIN_HOUSES=10, AUTO_INVITE_HOUSES=3)
+    def test_three_of_the_ten_are_invites(self):
+        self.sign_up()
+        me = User.objects.get(user_name='me')
+        self.assertEqual(me.pending_houses.count(), 3)
+        self.assertEqual(me.houses.count(), 7)
+        self.assertEqual(me.administered_houses.count(), 3)
+        # invites are to houses they're not already in
+        self.assertFalse(me.pending_houses.filter(house_users=me).exists())
+
     @override_settings(AUTO_JOIN_HOUSES=10)
     def test_existing_user_with_no_houses_joins_on_lookup(self):
         # a dev account that existed before the seed
@@ -215,4 +225,6 @@ class AutoJoinTests(TestCase):
 
     def test_off_by_default(self):
         self.sign_up()
-        self.assertEqual(User.objects.get(user_name='me').houses.count(), 0)
+        me = User.objects.get(user_name='me')
+        self.assertEqual(me.houses.count(), 0)
+        self.assertEqual(me.pending_houses.count(), 0)

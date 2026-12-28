@@ -40,6 +40,8 @@ spec:
                       value: "{{ .Values.backend.env.awsRegion }}"
                     - name: AUTO_JOIN_HOUSES
                       value: {{ .Values.backend.env.autoJoinHouses | default "0" | quote }}
+                    - name: AUTO_INVITE_HOUSES
+                      value: {{ .Values.backend.env.autoInviteHouses | default "0" | quote }}
                   resources:
                     requests:
                         cpu: {{ .Values.backend.deployment.cpuMin }}

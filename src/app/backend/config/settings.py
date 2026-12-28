@@ -80,9 +80,11 @@ DB_IAM_AUTH = os.environ.get('DB_IAM_AUTH', 'false').lower() == 'true'
 # lets `manage.py seed_local` add made-up users and houses; on for local and dev, never prod
 SEED_TEST_DATA = os.environ.get('SEED_TEST_DATA', 'false').lower() == 'true'
 
-# local and dev: how many seeded houses a user with no houses is dropped into when they open
-# the app (see auto_join_houses). only seeded houses are used, so it does nothing without them
+# local and dev: how many seeded houses a user with no houses gets when they open the app (see
+# auto_join_houses). only seeded houses are used, so it does nothing without them
 AUTO_JOIN_HOUSES = int(os.environ.get('AUTO_JOIN_HOUSES', '0'))
+# ...and how many of those are pending invites rather than memberships
+AUTO_INVITE_HOUSES = int(os.environ.get('AUTO_INVITE_HOUSES', '0'))
 
 DATABASES = {
     'default': {

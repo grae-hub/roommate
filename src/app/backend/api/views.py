@@ -69,18 +69,23 @@ def serialize_house(house):
 
 # local and dev: gives a user with no houses some seeded ones, so there's something to look at.
 # runs on sign-up and whenever the app looks the user up, so it covers existing dev accounts too.
-# they're admin of the first 40%, alongside the houses' own admins, and a plain member of the rest
+# they get AUTO_JOIN_HOUSES houses in all: AUTO_INVITE_HOUSES of them as pending invites, the
+# rest as a member (admin of the first 40%, alongside the houses' own admins)
 def auto_join_houses(user):
-    count = settings.AUTO_JOIN_HOUSES
-    if count <= 0 or user.houses.exists():
+    total = settings.AUTO_JOIN_HOUSES
+    if total <= 0 or user.houses.exists():
         return
     seeded = House.objects.filter(house_users__user_email__endswith=f'@{SEED_EMAIL_DOMAIN}').values('id')
-    houses = list(House.objects.filter(id__in=seeded).order_by('?')[:count])
-    admin_count = round(len(houses) * 0.4)
-    for i, house in enumerate(houses):
+    houses = list(House.objects.filter(id__in=seeded).exclude(house_pending=user).order_by('?')[:total])
+    invite_count = min(settings.AUTO_INVITE_HOUSES, len(houses))
+    joined, invited = houses[invite_count:], houses[:invite_count]
+    admin_count = round(len(joined) * 0.4)
+    for i, house in enumerate(joined):
         house.house_users.add(user)
         if i < admin_count:
             house.house_admins.add(user)
+    for house in invited:
+        house.house_pending.add(user)
 
 
 def is_last_admin(house, user):
