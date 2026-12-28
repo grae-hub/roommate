@@ -68,52 +68,102 @@ const membersList = document.getElementById('members-list');
 // the signed-in user, once we know who they are
 let currentUser = null;
 
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 function showView(view) {
-    for (const v of [loadingView, usernameView, welcomeView, newHouseView, houseView]) {
+    const views = [loadingView, usernameView, welcomeView, newHouseView, houseView];
+    const previous = views.find((v) => !v.hidden);
+    const logoWasHidden = brandHeader.hidden;
+    for (const v of views) {
         v.hidden = v !== view;
     }
     // the house page has its own back button in place of the logo
     brandHeader.hidden = view === houseView;
+    if (view === previous) return;
+    const back = view === welcomeView && (previous === houseView || previous === newHouseView);
+    enterView(view, back, logoWasHidden && !brandHeader.hidden);
+}
+
+// page transition: the new page fades in while drifting up a little (or down, going back home)
+function enterView(view, back, logoAppears) {
+    if (reduceMotion.matches) return;
+    const from = back ? -14 : 14;
+    view.animate(
+        [{ opacity: 0, transform: `translateY(${from}px)` }, { opacity: 1, transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    );
+    if (logoAppears) brandHeader.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
 }
 
 // lists the user's pending invites (in their own section, only when there are any) and their houses;
 // with no houses, the dashed add button stands in for the houses list
-function showHouses(user) {
+// loading placeholders: grey shapes with a light sweeping across, in place of what's loading
+function skeleton(className, width) {
+    const el = document.createElement('span');
+    el.className = `sk ${className}`;
+    if (width) el.style.width = `${width}px`;
+    return el;
+}
+
+const SKELETON_WIDTHS = [140, 110, 160, 125];
+
+function skeletonTiles(count) {
+    return SKELETON_WIDTHS.slice(0, count).map((width, i) => {
+        const tile = document.createElement('li');
+        tile.className = 'tile sk-tile';
+        tile.append(skeleton('sk-line', width));
+        if (i === 0) tile.append(skeleton('sk-badge'));
+        return tile;
+    });
+}
+
+function skeletonRows(count) {
+    return SKELETON_WIDTHS.slice(0, count).map((width) => {
+        const row = document.createElement('li');
+        row.append(skeleton('sk-circle'), skeleton('sk-line', width * 0.7), skeleton('sk-badge'));
+        return row;
+    });
+}
+
+// refresh: redraw in place after a change (like answering an invite), keeping the current tiles on
+// screen until the new ones arrive, instead of flashing the loading skeleton
+function showHouses(user, { refresh = false } = {}) {
     const email = encodeURIComponent(user.user_email);
     housesMessage.hidden = true;
-    housesHead.hidden = false;
-    addHouseLink.hidden = true;
-    addHouse.hidden = true;
-    housesList.replaceChildren();
-    invitesList.replaceChildren();
-    invitesSection.hidden = true;
+    housesList.setAttribute('aria-busy', 'true');
+    if (!refresh) {
+        housesHead.hidden = false;
+        addHouseLink.hidden = true;
+        addHouse.hidden = true;
+        housesList.replaceChildren(...skeletonTiles(3));
+        invitesList.replaceChildren();
+        invitesSection.hidden = true;
+    }
     Promise.all([
         fetch(`/api/users/${email}/pending-houses`).then((res) => res.json()),
         fetch(`/api/users/${email}/houses`).then((res) => res.json()),
     ])
         .then(([pending, member]) => {
-            if (pending.houses.length > 0) {
-                invitesCount.textContent = pending.houses.length;
-                invitesList.append(...pending.houses.map(pendingTile));
-                invitesSection.hidden = false;
-            }
-            if (member.houses.length === 0) {
-                housesHead.hidden = true;
-                addHouse.hidden = false;
-                return;
-            }
-            addHouseLink.hidden = false;
-            housesList.append(...member.houses.map((house) => houseTile(house, user)));
+            invitesCount.textContent = pending.houses.length;
+            invitesList.replaceChildren(...pending.houses.map(pendingTile));
+            invitesSection.hidden = pending.houses.length === 0;
+            const none = member.houses.length === 0;
+            housesHead.hidden = none;
+            addHouse.hidden = !none;
+            addHouseLink.hidden = none;
+            housesList.replaceChildren(...member.houses.map((house) => houseTile(house, user)));
         })
         .catch(() => {
+            housesList.replaceChildren();
             housesMessage.textContent = "we couldn't load your houses, try refreshing.";
             housesMessage.hidden = false;
-        });
+        })
+        .finally(() => housesList.removeAttribute('aria-busy'));
 }
 
 function houseTile(house, user) {
     const tile = document.createElement('li');
-    tile.className = 'tile';
+    tile.className = 'tile house-tile';
     const head = document.createElement('div');
     head.className = 'tile-head';
     const link = document.createElement('a');
@@ -180,7 +230,7 @@ function answerInvite(houseId, url, method, accepted, buttons) {
             if (!res.ok) throw new Error();
             currentUser.pending_houses = currentUser.pending_houses.filter((id) => id !== houseId);
             if (accepted) currentUser.houses.push(houseId);
-            showHouses(currentUser);
+            showHouses(currentUser, { refresh: true });
         })
         .catch(() => {
             for (const b of buttons) b.disabled = false;
@@ -508,6 +558,10 @@ function renderMembers() {
         : [];
     closeMenu();
     membersList.replaceChildren(...[...members, ...pending].map((m) => memberRow(m, viewerIsAdmin)));
+    membersSection.classList.remove('loading');
+    membersSection.setAttribute('aria-busy', 'false');
+    houseActions.parentElement.hidden = false;
+    membersToggle.disabled = false;
     membersSection.hidden = false;
 }
 
@@ -689,18 +743,44 @@ memberForm.onsubmit = (event) => {
 // a house's name and its members
 function showHouse(houseId) {
     currentHouse = null;
-    houseTitle.textContent = '';
     houseBadge.hidden = true;
     houseMessage.hidden = true;
-    membersSection.hidden = true;
     memberForm.hidden = true;
     setMembersOpen(false);
+    showHouseLoading(true);
     showView(houseView);
     loadHouse(houseId)
         .then((found) => {
-            if (!found) houseTitle.textContent = 'not found';
+            if (!found) {
+                showHouseLoading(false);
+                houseTitle.textContent = 'not found';
+            }
         })
-        .catch(() => showHouseError("we couldn't load this house, try refreshing."));
+        .catch(() => {
+            showHouseLoading(false);
+            showHouseError("we couldn't load this house, try refreshing.");
+        });
+}
+
+// skeletons for the house name and members until loadHouse fills them in (renderMembers ends it).
+// on phones the members pill gets them too, so the page doesn't jump when the list collapses into it
+function showHouseLoading(loading) {
+    membersSection.classList.toggle('loading', loading);
+    membersSection.setAttribute('aria-busy', String(loading));
+    houseActions.parentElement.hidden = loading;
+    membersToggle.disabled = loading;
+    if (loading) {
+        houseTitle.replaceChildren(skeleton('sk-title'));
+        addMemberLink.hidden = true;
+        membersTitle.textContent = 'members';
+        membersStack.replaceChildren(skeleton('sk-circle'), skeleton('sk-circle'), skeleton('sk-circle'));
+        membersCount.replaceChildren(skeleton('sk-line', 64));
+        membersList.replaceChildren(...skeletonRows(4));
+        membersSection.hidden = false;
+    } else {
+        houseTitle.textContent = '';
+        membersSection.hidden = true;
+    }
 }
 
 // the url hash picks the page: none is home, #/new-house, #/house/<id>

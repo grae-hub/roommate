@@ -60,8 +60,10 @@ backend:
     dbPassword: roommate
     dbIamAuth: "false"
     awsRegion: ""
-    # anyone with no houses is added to this many seeded houses when they open the app
+    # anyone with no houses gets this many seeded houses when they open the app...
     autoJoinHouses: "10"
+    # ...this many of them as pending invites, the rest as a member
+    autoInviteHouses: "3"
   migrate:
     enabled: false
   deployment:

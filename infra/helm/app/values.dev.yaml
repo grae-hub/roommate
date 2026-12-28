@@ -75,8 +75,10 @@ backend:
     awsRegion: "ap-southeast-2"
     # the migrate job also seeds made-up users and houses (once; it skips if they're there)
     seedTestData: "true"
-    # anyone with no houses is added to this many seeded houses when they open the app
+    # anyone with no houses gets this many seeded houses when they open the app...
     autoJoinHouses: "10"
+    # ...this many of them as pending invites, the rest as a member
+    autoInviteHouses: "3"
   migrate:
     enabled: true
   deployment:
