@@ -34,6 +34,7 @@ From the repo root, run `.local/k3d/deploy-local.sh`. It:
 
 - builds **and pushes** both images to Docker Hub as `latest`
 - recreates an empty local Postgres container and runs migrations from the host (needs the repo's `.venv` with backend requirements)
+- seeds it with 10,000 made-up users and 1,000 houses (`manage.py seed_local`); anyone with no houses is added to 10 of them, 4 as admin, when they open the app (dev does the same)
 - creates or starts the `roommate-cluster-local` k3d cluster and Helm-installs `infra/helm/app` with `values.local.yaml`
 - deploys the `roommate-cognito-local` CloudFormation stack in `ap-southeast-2` and gives its details to the frontend
 

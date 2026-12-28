@@ -17,7 +17,12 @@ spec:
             containers:
                 - name: migrate
                   image: {{ .Values.backend.deployment.containerImage }}
+                  {{- if eq (.Values.backend.env.seedTestData | default "false") "true" }}
+                  # dev: fill the db with made-up users and houses after migrating (skips if already there)
+                  command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_local"]
+                  {{- else }}
                   command: ["python", "manage.py", "migrate", "--noinput"]
+                  {{- end }}
                   env:
                     - name: DB_HOST
                       value: "{{ .Values.backend.env.dbHost }}"
@@ -33,6 +38,8 @@ spec:
                       value: "{{ .Values.backend.env.dbIamAuth }}"
                     - name: AWS_REGION
                       value: "{{ .Values.backend.env.awsRegion }}"
+                    - name: SEED_TEST_DATA
+                      value: {{ .Values.backend.env.seedTestData | default "false" | quote }}
                   resources:
                     requests:
                         cpu: {{ .Values.backend.deployment.cpuMin }}

@@ -38,6 +38,8 @@ spec:
                       value: "{{ .Values.backend.env.dbIamAuth }}"
                     - name: AWS_REGION
                       value: "{{ .Values.backend.env.awsRegion }}"
+                    - name: AUTO_JOIN_HOUSES
+                      value: {{ .Values.backend.env.autoJoinHouses | default "0" | quote }}
                   resources:
                     requests:
                         cpu: {{ .Values.backend.deployment.cpuMin }}

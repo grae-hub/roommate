@@ -1,6 +1,8 @@
 import base64
 import json
 
+from django.conf import settings
+
 from django.db import IntegrityError
 from django.db.models.functions import Lower
 from django.http import JsonResponse
@@ -9,6 +11,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
+from .management.commands.seed_local import SEED_EMAIL_DOMAIN
 from .models import House, User
 
 USER_REQUIRED_FIELDS = [
@@ -64,6 +67,22 @@ def serialize_house(house):
     }
 
 
+# local and dev: gives a user with no houses some seeded ones, so there's something to look at.
+# runs on sign-up and whenever the app looks the user up, so it covers existing dev accounts too.
+# they're admin of the first 40%, alongside the houses' own admins, and a plain member of the rest
+def auto_join_houses(user):
+    count = settings.AUTO_JOIN_HOUSES
+    if count <= 0 or user.houses.exists():
+        return
+    seeded = House.objects.filter(house_users__user_email__endswith=f'@{SEED_EMAIL_DOMAIN}').values('id')
+    houses = list(House.objects.filter(id__in=seeded).order_by('?')[:count])
+    admin_count = round(len(houses) * 0.4)
+    for i, house in enumerate(houses):
+        house.house_users.add(user)
+        if i < admin_count:
+            house.house_admins.add(user)
+
+
 def is_last_admin(house, user):
     admins = house.house_admins.all()
     return len(admins) == 1 and admins[0].id == user.id
@@ -89,6 +108,7 @@ class UsersView(View):
             )
         except IntegrityError:
             return JsonResponse({'error': 'a user with that email or username already exists'}, status=409)
+        auto_join_houses(user)
         return JsonResponse(serialize_user(user))
 @method_decorator(csrf_exempt, name='dispatch')
 class UsernamesView(View):
@@ -107,6 +127,7 @@ class UserView(View):
     # look up a user by email
     def get(self, request, user_email):
         user = get_object_or_404(User, user_email=user_email)
+        auto_join_houses(user)
         return JsonResponse(serialize_user(user))
 
     # delete a user by email

@@ -47,6 +47,10 @@ done
 echo "applying database migrations..."
 (cd src/app/backend && python manage.py migrate)
 
+# fill the empty db with made-up users and houses (see api/management/commands/seed_local.py)
+echo "seeding database..."
+(cd src/app/backend && SEED_TEST_DATA=true python manage.py seed_local)
+
 # k3d cluster init
 if k3d cluster list | grep -q "$CLUSTER_NAME"; then
     echo "cluster '$CLUSTER_NAME' already exists, starting if stopped..."
