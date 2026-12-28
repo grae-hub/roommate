@@ -1,10 +1,10 @@
 name: deploy infra
 
 on:
+  # prod deploys on push to main; dev is manual only: run this workflow on the develop branch
   push:
     branches:
       - main
-      - develop
     paths:
       - "infra/cfn/cognito.yaml"
       - "infra/cfn/networking.yaml"

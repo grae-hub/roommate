@@ -3,10 +3,10 @@ name: build images
 on:
   workflow_call:
   workflow_dispatch:
+  # builds on push to main only; dev builds come from a manual run (or the dev deploy)
   push:
     branches:
       - main
-      - develop
     paths:
       - "src/**"
 
