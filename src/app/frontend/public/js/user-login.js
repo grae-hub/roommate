@@ -151,7 +151,10 @@ function showHouses(user, { refresh = false } = {}) {
             housesHead.hidden = none;
             addHouse.hidden = !none;
             addHouseLink.hidden = none;
-            housesList.replaceChildren(...member.houses.map((house) => houseTile(house, user)));
+            // houses you admin first; otherwise the api's order (the sort is stable)
+            const isAdmin = (house) => user.administered_houses.includes(house.house_id);
+            const houses = [...member.houses].sort((a, b) => isAdmin(b) - isAdmin(a));
+            housesList.replaceChildren(...houses.map((house) => houseTile(house, user)));
         })
         .catch(() => {
             housesList.replaceChildren();
